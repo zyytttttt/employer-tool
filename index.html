@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>员工记账器</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --primary: #4f6ef7;
+  --primary-light: #e8ecff;
+  --danger: #f56c6c;
+  --success: #67c23a;
+  --warning: #e6a23c;
+  --bg: #f5f7fa;
+  --card: #ffffff;
+  --text: #303133;
+  --text-secondary: #909399;
+  --border: #e4e7ed;
+  --radius: 12px;
+}
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  padding-bottom: 80px;
+}
+/* 顶部导航 */
+.header {
+  background: linear-gradient(135deg, var(--primary), #6c5ce7);
+  color: #fff;
+  padding: 16px 20px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 2px 12px rgba(79,110,247,0.3);
+}
+.header h1 { font-size: 18px; font-weight: 600; }
+.header .date-info { font-size: 13px; opacity: 0.85; margin-top: 4px; }
+
+/* Tab 切换 */
+.tabs {
+  display: flex;
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 62px;
+  z-index: 99;
+}
+.tab {
+  flex: 1;
+  text-align: center;
+  padding: 12px 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.tab.active {
+  color: var(--primary);
+  border-bottom-color: var(--primary);
+}
+
+/* 页面容器 */
+.page { display: none; padding: 16px; }
+.page.active { display: block; }
+
+/* 卡片 */
+.card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 12px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+}
+.card-title {
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* 表单 */
+.form-group { margin-bottom: 12px; }
+.form-label {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+  display: block;
+}
+.form-input, .form-select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 15px;
+  outline: none;
+  transition: border-color 0.2s;
+  -webkit-appearance: none;
+  background: #fff;
+}
+.form-input:focus, .form-select:focus {
+  border-color: var(--primary);
+}
+.form-input[type="number"] {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 按钮 */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  gap: 4px;
+}
+.btn-primary {
+  background: var(--primary);
+  color: #fff;
+  width: 100%;
+}
+.btn-primary:active { background: #3d5af1; }
+.btn-danger {
+  background: var(--danger);
+  color: #fff;
+  padding: 6px 12px;
+  font-size: 12px;
+}
+.btn-warning {
+  background: var(--warning);
+  color: #fff;
+  padding: 6px 12px;
+  font-size: 12px;
+}
+.btn-small {
+  padding: 6px 12px;
+  font-size: 12px;
+  border-radius: 6px;
+}
+.btn-outline {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+/* 员工管理 */
+.employee-list { display: flex; flex-direction: column; gap: 8px; }
+.employee-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  background: var(--bg);
+  border-radius: 8px;
+}
+.employee-name { font-size: 14px; font-weight: 500; }
+.employee-tag {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: var(--primary-light);
+  color: var(--primary);
+  margin-left: 8px;
+}
+.employee-tag.special {
+  background: #fef0f0;
+  color: var(--danger);
+}
+
+/* 记账区域 */
+.record-employee {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--bg);
+  border-radius: 8px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  transition: all 0.15s;
+  border: 2px solid transparent;
+}
+.record-employee.selected {
+  border-color: var(--primary);
+  background: var(--primary-light);
+}
+.record-employee .name { font-weight: 500; font-size: 15px; }
+
+/* 记录列表 */
+.record-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--bg);
+  font-size: 14px;
+}
+.record-item:last-child { border-bottom: none; }
+.record-amount { font-weight: 600; font-variant-numeric: tabular-nums; }
+.record-amount.deduct { color: var(--danger); }
+.record-time { font-size: 12px; color: var(--text-secondary); }
+.record-actions { display: flex; gap: 6px; }
+
+/* 日汇总 */
+.daily-summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.summary-box {
+  background: var(--bg);
+  border-radius: 8px;
+  padding: 12px;
+  text-align: center;
+}
+.summary-box .label { font-size: 12px; color: var(--text-secondary); }
+.summary-box .value { font-size: 20px; font-weight: 700; margin-top: 4px; }
+.summary-box .value.danger { color: var(--danger); }
+
+/* 月统计表格 */
+.stat-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.stat-table th, .stat-table td {
+  padding: 10px 8px;
+  text-align: center;
+  border-bottom: 1px solid var(--border);
+}
+.stat-table th {
+  background: var(--bg);
+  font-weight: 600;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.stat-table tr:last-child td {
+  border-bottom: none;
+}
+.stat-table .total-row {
+  background: var(--primary-light);
+  font-weight: 700;
+}
+.stat-table .total-row td { color: var(--primary); }
+
+/* 日期选择行 */
+.date-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.date-row .form-input { flex: 1; }
+
+/* 月份选择 */
+.month-selector {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+.month-selector .btn { padding: 8px 16px; }
+.month-selector .current-month { font-size: 16px; font-weight: 600; }
+
+/* 空状态 */
+.empty {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+.empty-icon { font-size: 48px; margin-bottom: 12px; }
+
+/* 弹窗 */
+.modal-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.4);
+  z-index: 200;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.modal {
+  background: var(--card);
+  border-radius: 16px 16px 0 0;
+  width: 100%;
+  max-width: 500px;
+  padding: 20px;
+  max-height: 70vh;
+  overflow-y: auto;
+}
+.modal-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 16px;
+  text-align: center;
+}
+.modal .btn-group {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+.modal .btn-group .btn { flex: 1; }
+.btn-cancel {
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* 切换开关 */
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+}
+.switch {
+  width: 44px;
+  height: 24px;
+  background: #dcdfe6;
+  border-radius: 12px;
+  position: relative;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.switch.on { background: var(--primary); }
+.switch::after {
+  content: '';
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  background: #fff;
+  border-radius: 50%;
+  top: 2px;
+  left: 2px;
+  transition: transform 0.2s;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+}
+.switch.on::after { transform: translateX(20px); }
+
+/* 快捷金额 */
+.quick-amounts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.quick-amount {
+  padding: 6px 14px;
+  background: var(--bg);
+  border-radius: 20px;
+  font-size: 13px;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  transition: all 0.15s;
+}
+.quick-amount:active {
+  background: var(--primary-light);
+  border-color: var(--primary);
+}
+
+/* toast */
+.toast {
+  position: fixed;
+  top: 80px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0,0,0,0.75);
+  color: #fff;
+  padding: 10px 24px;
+  border-radius: 8px;
+  font-size: 14px;
+  z-index: 999;
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+}
+.toast.show { opacity: 1; }
+
+/* 数据管理按钮 */
+.data-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+.data-actions .btn { flex: 1; min-width: 80px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>员工记账器</h1>
+  <div class="date-info" id="headerDate"></div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" data-page="record">记账</div>
+  <div class="tab" data-page="daily">日汇总</div>
+  <div class="tab" data-page="monthly">月统计</div>
+  <div class="tab" data-page="settings">设置</div>
+</div>
+
+<!-- 记账页 -->
+<div class="page active" id="page-record">
+  <div class="card">
+    <div class="card-title">选择员工</div>
+    <div id="recordEmployeeList"></div>
+    <div id="noEmployeeTip" class="empty" style="padding:20px">
+      <div>暂无员工，请先在设置中添加</div>
+    </div>
+  </div>
+
+  <div id="recordForm" style="display:none">
+    <div class="card">
+      <div class="card-title">
+        <span>登记 - <span id="currentEmployeeName"></span></span>
+        <span id="isDeductLabel" style="display:none;font-size:12px;color:var(--danger)">扣卡模式</span>
+      </div>
+      <div class="form-group">
+        <label class="form-label">金额</label>
+        <input type="number" class="form-input" id="amountInput" placeholder="输入金额" inputmode="decimal" step="0.01">
+        <div class="quick-amounts" id="quickAmounts"></div>
+      </div>
+      <div id="deductSwitch" style="display:none">
+        <div class="switch-row">
+          <span style="font-size:14px">扣会员卡</span>
+          <div class="switch" id="deductToggle" onclick="toggleDeduct()"></div>
+        </div>
+      </div>
+      <div style="margin-top:12px">
+        <button class="btn btn-primary" onclick="addRecord()">登记</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>今日记录</span>
+        <span id="todayCount" style="font-size:13px;color:var(--text-secondary)"></span>
+      </div>
+      <div id="todayRecords"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 日汇总页 -->
+<div class="page" id="page-daily">
+  <div class="card">
+    <div class="date-row">
+      <input type="date" class="form-input" id="dailyDate">
+      <button class="btn btn-outline btn-small" onclick="setToday()">今天</button>
+    </div>
+  </div>
+  <div id="dailySummary"></div>
+</div>
+
+<!-- 月统计页 -->
+<div class="page" id="page-monthly">
+  <div class="month-selector">
+    <button class="btn btn-outline btn-small" onclick="changeMonth(-1)">◀</button>
+    <span class="current-month" id="currentMonth"></span>
+    <button class="btn btn-outline btn-small" onclick="changeMonth(1)">▶</button>
+  </div>
+  <div class="card" style="overflow-x:auto">
+    <div id="monthlyStats"></div>
+  </div>
+</div>
+
+<!-- 设置页 -->
+<div class="page" id="page-settings">
+  <div class="card">
+    <div class="card-title">
+      <span>员工管理</span>
+      <button class="btn btn-primary btn-small" onclick="showAddEmployee()">+ 添加</button>
+    </div>
+    <div class="employee-list" id="employeeList"></div>
+    <div id="noEmployeeSettings" class="empty" style="padding:20px">
+      <div>暂无员工，点击右上角添加</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">快捷金额设置</div>
+    <div class="form-group">
+      <label class="form-label">常用金额（逗号分隔）</label>
+      <input type="text" class="form-input" id="quickAmountInput" placeholder="如: 20,30,50,100,200">
+    </div>
+    <button class="btn btn-primary" onclick="saveQuickAmounts()">保存</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title">数据管理</div>
+    <div class="data-actions">
+      <button class="btn btn-outline btn-small" onclick="exportData()">导出数据</button>
+      <button class="btn btn-outline btn-small" onclick="importDataClick()">导入数据</button>
+      <button class="btn btn-danger btn-small" onclick="clearAllData()">清空所有</button>
+    </div>
+    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+  </div>
+</div>
+
+<!-- 弹窗 -->
+<div class="modal-mask" id="modalMask" style="display:none" onclick="closeModal(event)">
+  <div class="modal" id="modalContent">
+    <div class="modal-title" id="modalTitle">添加员工</div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ========== 数据层 ==========
+const STORAGE_KEY = 'employer_tool_data';
+
+function loadData() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (raw) {
+    try { return JSON.parse(raw); } catch(e) {}
+  }
+  return { employees: [], records: [], quickAmounts: [20, 30, 50, 80, 100, 150, 200, 300] };
+}
+
+function saveData(data) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+let data = loadData();
+let selectedEmployeeId = null;
+let isDeduct = false;
+let currentMonthDate = new Date();
+
+// ========== 工具函数 ==========
+function today() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function now() {
+  const d = new Date();
+  return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+}
+
+function genId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 1500);
+}
+
+function formatDate(dateStr) {
+  const [y, m, d] = dateStr.split('-');
+  return `${m}月${d}日`;
+}
+
+function getMonthStr(date) {
+  return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}`;
+}
+
+function getMonthDisplay(date) {
+  return `${date.getFullYear()}年${date.getMonth()+1}月`;
+}
+
+// ========== Tab 切换 ==========
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('page-' + tab.dataset.page).classList.add('active');
+    if (tab.dataset.page === 'daily') renderDailySummary();
+    if (tab.dataset.page === 'monthly') renderMonthlyStats();
+    if (tab.dataset.page === 'settings') renderSettings();
+    if (tab.dataset.page === 'record') renderRecordPage();
+  });
+});
+
+// ========== 记账页 ==========
+function renderRecordPage() {
+  const list = document.getElementById('recordEmployeeList');
+  const tip = document.getElementById('noEmployeeTip');
+  const form = document.getElementById('recordForm');
+
+  if (data.employees.length === 0) {
+    list.innerHTML = '';
+    tip.style.display = 'block';
+    form.style.display = 'none';
+    return;
+  }
+  tip.style.display = 'none';
+
+  // 如果当前选中的员工已被删除，重置
+  if (selectedEmployeeId && !data.employees.find(e => e.id === selectedEmployeeId)) {
+    selectedEmployeeId = null;
+  }
+
+  list.innerHTML = data.employees.map(emp => `
+    <div class="record-employee ${selectedEmployeeId === emp.id ? 'selected' : ''}" onclick="selectEmployee('${emp.id}')">
+      <span class="name">${esc(emp.name)}</span>
+      ${emp.special ? '<span class="employee-tag special">扣卡</span>' : ''}
+    </div>
+  `).join('');
+
+  if (selectedEmployeeId) {
+    form.style.display = 'block';
+    const emp = data.employees.find(e => e.id === selectedEmployeeId);
+    document.getElementById('currentEmployeeName').textContent = emp.name;
+    document.getElementById('deductSwitch').style.display = emp.special ? 'block' : 'none';
+    if (!emp.special) {
+      isDeduct = false;
+      document.getElementById('deductToggle').classList.remove('on');
+    }
+    document.getElementById('isDeductLabel').style.display = isDeduct ? 'inline' : 'none';
+    renderQuickAmounts();
+    renderTodayRecords();
+  } else {
+    form.style.display = 'none';
+  }
+}
+
+function selectEmployee(id) {
+  selectedEmployeeId = id;
+  isDeduct = false;
+  document.getElementById('deductToggle').classList.remove('on');
+  renderRecordPage();
+  document.getElementById('amountInput').focus();
+}
+
+function toggleDeduct() {
+  isDeduct = !isDeduct;
+  document.getElementById('deductToggle').classList.toggle('on', isDeduct);
+  document.getElementById('isDeductLabel').style.display = isDeduct ? 'inline' : 'none';
+}
+
+function renderQuickAmounts() {
+  const el = document.getElementById('quickAmounts');
+  el.innerHTML = (data.quickAmounts || []).map(a =>
+    `<span class="quick-amount" onclick="quickAdd(${a})">${a}</span>`
+  ).join('');
+}
+
+function quickAdd(amount) {
+  document.getElementById('amountInput').value = amount;
+  addRecord();
+}
+
+function addRecord() {
+  if (!selectedEmployeeId) return showToast('请先选择员工');
+  const input = document.getElementById('amountInput');
+  const amount = parseFloat(input.value);
+  if (isNaN(amount) || amount <= 0) return showToast('请输入有效金额');
+
+  data.records.push({
+    id: genId(),
+    employeeId: selectedEmployeeId,
+    amount: amount,
+    isDeduct: isDeduct,
+    date: today(),
+    time: now()
+  });
+  saveData(data);
+  input.value = '';
+  input.focus();
+  renderTodayRecords();
+  showToast('登记成功');
+}
+
+function renderTodayRecords() {
+  const container = document.getElementById('todayRecords');
+  const d = today();
+  const records = data.records.filter(r => r.employeeId === selectedEmployeeId && r.date === d);
+
+  if (records.length === 0) {
+    container.innerHTML = '<div class="empty" style="padding:16px">今日暂无记录</div>';
+    document.getElementById('todayCount').textContent = '';
+    return;
+  }
+
+  const sales = records.filter(r => !r.isDeduct).reduce((s, r) => s + r.amount, 0);
+  const deducts = records.filter(r => r.isDeduct).reduce((s, r) => s + r.amount, 0);
+
+  let summary = `营业额: ¥${sales.toFixed(2)}`;
+  if (deducts > 0) summary += ` | 扣卡: ¥${deducts.toFixed(2)}`;
+  document.getElementById('todayCount').textContent = summary;
+
+  container.innerHTML = records.slice().reverse().map(r => `
+    <div class="record-item">
+      <div>
+        <span class="record-amount ${r.isDeduct ? 'deduct' : ''}">
+          ${r.isDeduct ? '扣卡 ' : ''}¥${r.amount.toFixed(2)}
+        </span>
+        <span class="record-time" style="margin-left:8px">${r.time}</span>
+      </div>
+      <div class="record-actions">
+        <button class="btn btn-danger btn-small" onclick="deleteRecord('${r.id}')">删除</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function deleteRecord(id) {
+  if (!confirm('确定删除此记录？')) return;
+  data.records = data.records.filter(r => r.id !== id);
+  saveData(data);
+  renderTodayRecords();
+  showToast('已删除');
+}
+
+// ========== 日汇总 ==========
+function renderDailySummary() {
+  const dateInput = document.getElementById('dailyDate');
+  if (!dateInput.value) dateInput.value = today();
+  const d = dateInput.value;
+  const container = document.getElementById('dailySummary');
+
+  const dayRecords = data.records.filter(r => r.date === d);
+  if (dayRecords.length === 0) {
+    container.innerHTML = '<div class="empty"><div class="empty-icon">📋</div>当日暂无记录</div>';
+    return;
+  }
+
+  let totalSales = 0, totalDeduct = 0;
+  let html = '';
+
+  data.employees.forEach(emp => {
+    const empRecords = dayRecords.filter(r => r.employeeId === emp.id);
+    if (empRecords.length === 0) return;
+
+    const sales = empRecords.filter(r => !r.isDeduct);
+    const deducts = empRecords.filter(r => r.isDeduct);
+    const salesSum = sales.reduce((s, r) => s + r.amount, 0);
+    const deductSum = deducts.reduce((s, r) => s + r.amount, 0);
+    totalSales += salesSum;
+    totalDeduct += deductSum;
+
+    html += `<div class="card">
+      <div class="card-title">${esc(emp.name)} ${emp.special ? '<span class="employee-tag special">扣卡</span>' : ''}</div>
+      <div class="daily-summary">
+        <div class="summary-box">
+          <div class="label">营业额</div>
+          <div class="value">¥${salesSum.toFixed(2)}</div>
+        </div>
+        ${emp.special ? `<div class="summary-box">
+          <div class="label">扣卡</div>
+          <div class="value danger">¥${deductSum.toFixed(2)}</div>
+        </div>` : ''}
+      </div>
+      <div style="font-size:13px;color:var(--text-secondary)">
+        ${sales.length > 0 ? '<div>营业: ' + sales.map(r => r.amount).join(' + ') + ' = ' + salesSum.toFixed(2) + '</div>' : ''}
+        ${deducts.length > 0 ? '<div style="color:var(--danger)">扣卡: ' + deducts.map(r => r.amount).join(' + ') + ' = ' + deductSum.toFixed(2) + '</div>' : ''}
+      </div>
+    </div>`;
+  });
+
+  // 总计卡片
+  html = `<div class="card">
+    <div class="daily-summary">
+      <div class="summary-box">
+        <div class="label">当日总营业额</div>
+        <div class="value">¥${totalSales.toFixed(2)}</div>
+      </div>
+      <div class="summary-box">
+        <div class="label">当日总扣卡</div>
+        <div class="value danger">¥${totalDeduct.toFixed(2)}</div>
+      </div>
+    </div>
+  </div>` + html;
+
+  container.innerHTML = html;
+}
+
+document.getElementById('dailyDate').addEventListener('change', renderDailySummary);
+function setToday() {
+  document.getElementById('dailyDate').value = today();
+  renderDailySummary();
+}
+
+// ========== 月统计 ==========
+function renderMonthlyStats() {
+  const monthStr = getMonthStr(currentMonthDate);
+  document.getElementById('currentMonth').textContent = getMonthDisplay(currentMonthDate);
+  const container = document.getElementById('monthlyStats');
+
+  const monthRecords = data.records.filter(r => r.date.startsWith(monthStr));
+
+  if (monthRecords.length === 0) {
+    container.innerHTML = '<div class="empty"><div class="empty-icon">📊</div>本月暂无数据</div>';
+    return;
+  }
+
+  let totalSales = 0, totalDeduct = 0;
+  let rows = '';
+
+  data.employees.forEach(emp => {
+    const empRecords = monthRecords.filter(r => r.employeeId === emp.id);
+    if (empRecords.length === 0) return;
+    const salesSum = empRecords.filter(r => !r.isDeduct).reduce((s, r) => s + r.amount, 0);
+    const deductSum = empRecords.filter(r => r.isDeduct).reduce((s, r) => s + r.amount, 0);
+    totalSales += salesSum;
+    totalDeduct += deductSum;
+    const days = [...new Set(empRecords.map(r => r.date))].length;
+    rows += `<tr>
+      <td style="text-align:left;font-weight:500">${esc(emp.name)}</td>
+      <td>${days}</td>
+      <td>¥${salesSum.toFixed(2)}</td>
+      <td style="color:var(--danger)">¥${deductSum.toFixed(2)}</td>
+      <td style="font-weight:600">¥${(salesSum + deductSum).toFixed(2)}</td>
+    </tr>`;
+  });
+
+  container.innerHTML = `
+    <table class="stat-table">
+      <thead><tr>
+        <th style="text-align:left">员工</th>
+        <th>天数</th>
+        <th>营业额</th>
+        <th>扣卡</th>
+        <th>合计</th>
+      </tr></thead>
+      <tbody>
+        ${rows}
+        <tr class="total-row">
+          <td style="text-align:left">总计</td>
+          <td>-</td>
+          <td>¥${totalSales.toFixed(2)}</td>
+          <td>¥${totalDeduct.toFixed(2)}</td>
+          <td>¥${(totalSales + totalDeduct).toFixed(2)}</td>
+        </tr>
+      </tbody>
+    </table>
+  `;
+}
+
+function changeMonth(delta) {
+  currentMonthDate.setMonth(currentMonthDate.getMonth() + delta);
+  renderMonthlyStats();
+}
+
+// ========== 设置页 ==========
+function renderSettings() {
+  const list = document.getElementById('employeeList');
+  const tip = document.getElementById('noEmployeeSettings');
+  const qInput = document.getElementById('quickAmountInput');
+
+  if (data.employees.length === 0) {
+    list.innerHTML = '';
+    tip.style.display = 'block';
+  } else {
+    tip.style.display = 'none';
+    list.innerHTML = data.employees.map(emp => `
+      <div class="employee-item">
+        <div>
+          <span class="employee-name">${esc(emp.name)}</span>
+          ${emp.special ? '<span class="employee-tag special">可扣卡</span>' : '<span class="employee-tag">普通</span>'}
+        </div>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-warning btn-small" onclick="editEmployee('${emp.id}')">编辑</button>
+          <button class="btn btn-danger btn-small" onclick="deleteEmployee('${emp.id}')">删除</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  qInput.value = (data.quickAmounts || []).join(',');
+}
+
+function showAddEmployee() {
+  showModal('添加员工', `
+    <div class="form-group">
+      <label class="form-label">员工姓名</label>
+      <input type="text" class="form-input" id="empNameInput" placeholder="输入姓名">
+    </div>
+    <div class="switch-row">
+      <span style="font-size:14px">支持扣会员卡</span>
+      <div class="switch" id="empSpecialToggle" onclick="this.classList.toggle('on')"></div>
+    </div>
+    <div class="btn-group">
+      <button class="btn btn-cancel" onclick="hideModal()">取消</button>
+      <button class="btn btn-primary" onclick="addEmployee()">确定</button>
+    </div>
+  `);
+  setTimeout(() => document.getElementById('empNameInput').focus(), 100);
+}
+
+function addEmployee() {
+  const name = document.getElementById('empNameInput').value.trim();
+  if (!name) return showToast('请输入姓名');
+  const special = document.getElementById('empSpecialToggle').classList.contains('on');
+  data.employees.push({ id: genId(), name, special });
+  saveData(data);
+  hideModal();
+  renderSettings();
+  renderRecordPage();
+  showToast('添加成功');
+}
+
+function editEmployee(id) {
+  const emp = data.employees.find(e => e.id === id);
+  if (!emp) return;
+  showModal('编辑员工', `
+    <div class="form-group">
+      <label class="form-label">员工姓名</label>
+      <input type="text" class="form-input" id="empNameInput" value="${esc(emp.name)}">
+    </div>
+    <div class="switch-row">
+      <span style="font-size:14px">支持扣会员卡</span>
+      <div class="switch ${emp.special ? 'on' : ''}" id="empSpecialToggle" onclick="this.classList.toggle('on')"></div>
+    </div>
+    <div class="btn-group">
+      <button class="btn btn-cancel" onclick="hideModal()">取消</button>
+      <button class="btn btn-primary" onclick="updateEmployee('${id}')">保存</button>
+    </div>
+  `);
+}
+
+function updateEmployee(id) {
+  const emp = data.employees.find(e => e.id === id);
+  if (!emp) return;
+  const name = document.getElementById('empNameInput').value.trim();
+  if (!name) return showToast('请输入姓名');
+  emp.name = name;
+  emp.special = document.getElementById('empSpecialToggle').classList.contains('on');
+  saveData(data);
+  hideModal();
+  renderSettings();
+  renderRecordPage();
+  showToast('保存成功');
+}
+
+function deleteEmployee(id) {
+  const emp = data.employees.find(e => e.id === id);
+  if (!emp) return;
+  if (!confirm(`确定删除"${emp.name}"？该员工的所有记录也会被删除。`)) return;
+  data.employees = data.employees.filter(e => e.id !== id);
+  data.records = data.records.filter(r => r.employeeId !== id);
+  if (selectedEmployeeId === id) selectedEmployeeId = null;
+  saveData(data);
+  renderSettings();
+  renderRecordPage();
+  showToast('已删除');
+}
+
+function saveQuickAmounts() {
+  const val = document.getElementById('quickAmountInput').value;
+  data.quickAmounts = val.split(/[,，]/).map(s => parseFloat(s.trim())).filter(n => !isNaN(n) && n > 0);
+  saveData(data);
+  renderQuickAmounts();
+  showToast('保存成功');
+}
+
+// ========== 数据导入导出 ==========
+function exportData() {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `记账数据_${today()}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showToast('导出成功');
+}
+
+function importDataClick() {
+  document.getElementById('importFile').click();
+}
+
+function importData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const imported = JSON.parse(e.target.result);
+      if (!imported.employees || !imported.records) throw new Error('格式错误');
+      if (!confirm(`将导入 ${imported.employees.length} 名员工和 ${imported.records.length} 条记录，当前数据会被覆盖。确定？`)) return;
+      data = imported;
+      saveData(data);
+      renderRecordPage();
+      showToast('导入成功');
+    } catch(err) {
+      showToast('文件格式错误');
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+function clearAllData() {
+  if (!confirm('确定清空所有数据？此操作不可恢复！')) return;
+  if (!confirm('再次确认：真的要清空吗？')) return;
+  data = { employees: [], records: [], quickAmounts: [20, 30, 50, 80, 100, 150, 200, 300] };
+  saveData(data);
+  selectedEmployeeId = null;
+  renderRecordPage();
+  showToast('已清空');
+}
+
+// ========== 弹窗 ==========
+function showModal(title, bodyHtml) {
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalBody').innerHTML = bodyHtml;
+  document.getElementById('modalMask').style.display = 'flex';
+}
+
+function hideModal() {
+  document.getElementById('modalMask').style.display = 'none';
+}
+
+function closeModal(e) {
+  if (e.target === document.getElementById('modalMask')) hideModal();
+}
+
+// ========== XSS 防护 ==========
+function esc(str) {
+  const d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+// ========== 初始化 ==========
+function init() {
+  const d = new Date();
+  const weekDays = ['日', '一', '二', '三', '四', '五', '六'];
+  document.getElementById('headerDate').textContent =
+    `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日 星期${weekDays[d.getDay()]}`;
+  renderRecordPage();
+}
+
+init();
+</script>
+</body>
+</html>
